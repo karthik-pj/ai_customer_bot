@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - AI Assistant</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="admin-container">
+        <!-- Admin Header -->
+        <header class="admin-header">
+            <div class="header-left">
+                <div class="logo">
+                    <i class="fas fa-robot"></i>
+                    <h1>AI Assistant - Admin</h1>
+                </div>
+                <p>Welcome back, {{ user_name }}!</p>
+            </div>
+            <div class="header-right">
+                <div class="user-menu">
+                    <span class="user-name">{{ user_name }}</span>
+                    <span class="user-role">Admin</span>
+                    <a href="{{ url_for('logout') }}" class="logout-btn">
+                        <i class="fas fa-sign-out-alt"></i>
+                        Logout
+                    </a>
+                </div>
+            </div>
+        </header>
+
+        <div class="admin-content">
+            <!-- Sidebar -->
+            <div class="admin-sidebar">
+                <nav class="sidebar-nav">
+                    <a href="#dashboard" class="nav-item active" data-tab="dashboard">
+                        <i class="fas fa-tachometer-alt"></i>
+                        Dashboard
+                    </a>
+                    <a href="#users" class="nav-item" data-tab="users">
+                        <i class="fas fa-users"></i>
+                        User Management
+                    </a>
+                    <a href="#training" class="nav-item" data-tab="training">
+                        <i class="fas fa-upload"></i>
+                        Training Data
+                    </a>
+                    <a href="#stats" class="nav-item" data-tab="stats">
+                        <i class="fas fa-chart-bar"></i>
+                        Statistics
+                    </a>
+                </nav>
+            </div>
+
+            <!-- Main Content -->
+            <div class="admin-main">
+                <!-- Dashboard Tab -->
+                <div id="dashboard-tab" class="tab-content active">
+                    <div class="dashboard-header">
+                        <h2>Admin Dashboard</h2>
+                        <p>Manage your AI Assistant system</p>
+                    </div>
+
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-users"></i>
+                            </div>
+                            <div class="stat-info">
+                                <h3 id="user-count">0</h3>
+                                <p>Total Users</p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-database"></i>
+                            </div>
+                            <div class="stat-info">
+                                <h3 id="chunk-count">{{ stats.total_points or 0 }}</h3>
+                                <p>Knowledge Chunks</p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-file"></i>
+                            </div>
+                            <div class="stat-info">
+                                <h3 id="doc-count">{{ (stats.total_points or 0) // 10 }}</h3>
+                                <p>Documents</p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-robot"></i>
+                            </div>
+                            <div class="stat-info">
+                                <h3>Active</h3>
+                                <p>AI Status</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="quick-actions">
+                        <h3>Quick Actions</h3>
+                        <div class="action-buttons">
+                            <button class="action-btn" onclick="showTab('users')">
+                                <i class="fas fa-user-plus"></i>
+                                Add New User
+                            </button>
+                            <button class="action-btn" onclick="showTab('training')">
+                                <i class="fas fa-upload"></i>
+                                Upload Training Data
+                            </button>
+                            <button class="action-btn" onclick="refreshStats()">
+                                <i class="fas fa-sync-alt"></i>
+                                Refresh Stats
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- User Management Tab -->
+                <div id="users-tab" class="tab-content">
+                    <div class="tab-header">
+                        <h2>User Management</h2>
+                        <button class="btn-primary" id="add-user-btn">
+                            <i class="fas fa-user-plus"></i>
+                            Add New User
+                        </button>
+                    </div>
+
+                    <div class="users-table-container">
+                        <table class="users-table">
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Email</th>
+                                    <th>Role</th>
+                                    <th>Created</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="users-table-body">
+                                {% for user in users %}
+                                <tr data-user-id="{{ user[0] }}">
+                                    <td>{{ user[3] }}</td>
+                                    <td>{{ user[1] }}</td>
+                                    <td><span class="role-badge {{ user[2] }}">{{ user[2] }}</span></td>
+                                    <td>{{ user[4] }}</td>
+                                    <td>
+                                        <button class="btn-icon edit-user" data-user-id="{{ user[0] }}">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button class="btn-icon delete-user" data-user-id="{{ user[0] }}">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Training Data Tab -->
+                <div id="training-tab" class="tab-content">
+                    <div class="tab-header">
+                        <h2>Training Data Management</h2>
+                        <p>Upload documents to train the AI assistant</p>
+                    </div>
+
+                    <div class="upload-section">
+                        <div class="upload-area" id="upload-area">
+                            <input type="file" id="file-input" multiple accept=".pdf,.docx,.txt,.doc">
+                            <div class="upload-placeholder">
+                                <i class="fas fa-cloud-upload-alt"></i>
+                                <p>Click to select files or drag and drop</p>
+                                <p class="file-types">PDF, Word, TXT supported</p>
+                            </div>
+                            <div class="file-list" id="file-list"></div>
+                        </div>
+                        <button class="upload-btn" id="upload-btn" disabled>
+                            <i class="fas fa-upload"></i>
+                            Upload Files to Knowledge Base
+                        </button>
+                        <div id="upload-results"></div>
+                    </div>
+
+                    <div class="knowledge-stats">
+                        <h3>Knowledge Base Statistics</h3>
+                        <div class="stats-cards">
+                            <div class="stat-item">
+                                <i class="fas fa-database"></i>
+                                <span>Total Chunks: <span id="kb-chunk-count">{{ stats.total_points or 0 }}</span></span>
+                            </div>
+                            <div class="stat-item">
+                                <i class="fas fa-file"></i>
+                                <span>Documents: <span id="kb-doc-count">{{ (stats.total_points or 0) // 10 }}</span></span>
+                            </div>
+                            <div class="stat-item">
+                                <i class="fas fa-hdd"></i>
+                                <span>Status: <span id="kb-status">{{ stats.status or 'Active' }}</span></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Statistics Tab -->
+                <div id="stats-tab" class="tab-content">
+                    <div class="tab-header">
+                        <h2>System Statistics</h2>
+                    </div>
+                    <div class="stats-container">
+                        <div class="stat-card-large">
+                            <h3>Knowledge Base</h3>
+                            <div class="stat-details">
+                                <div class="stat-detail">
+                                    <label>Total Vectors:</label>
+                                    <span id="stat-vectors">{{ stats.vectors_count or 0 }}</span>
+                                </div>
+                                <div class="stat-detail">
+                                    <label>Collection Status:</label>
+                                    <span id="stat-status">{{ stats.status or 'Unknown' }}</span>
+                                </div>
+                                <div class="stat-detail">
+                                    <label>Total Points:</label>
+                                    <span id="stat-points">{{ stats.total_points or 0 }}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="stat-card-large">
+                            <h3>System Health</h3>
+                            <div class="stat-details">
+                                <div class="stat-detail">
+                                    <label>AI Service:</label>
+                                    <span id="health-ai">Checking...</span>
+                                </div>
+                                <div class="stat-detail">
+                                    <label>Database:</label>
+                                    <span id="health-db">Checking...</span>
+                                </div>
+                                <div class="stat-detail">
+                                    <label>Email Service:</label>
+                                    <span id="health-email">Checking...</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add User Modal -->
+    <div id="user-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-title">Add New User</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <form id="user-form" class="modal-form">
+                <input type="hidden" id="edit-user-id">
+                <div class="form-group">
+                    <label for="new-user-name">Full Name</label>
+                    <input type="text" id="new-user-name" required>
+                </div>
+                <div class="form-group">
+                    <label for="new-user-email">Email Address</label>
+                    <input type="email" id="new-user-email" required>
+                </div>
+                <div class="form-group">
+                    <label for="new-user-password">Password</label>
+                    <input type="password" id="new-user-password" required>
+                    <small id="password-help" style="display: none; color: #6b7280; font-size: 12px;">Leave blank to keep current password</small>
+                </div>
+                <div class="form-group">
+                    <label for="new-user-role">Role</label>
+                    <select id="new-user-role" required>
+                        <option value="staff">Staff</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn-secondary modal-close">Cancel</button>
+                    <button type="submit" class="btn-primary">Save User</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Status Toast -->
+    <div class="status-toast" id="status-toast"></div>
+
+    <script>
+        // Tab management
+        function showTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Show selected tab
+            document.getElementById(`${tabName}-tab`).classList.add('active');
+            
+            // Update navigation
+            document.querySelectorAll('.nav-item').forEach(nav => {
+                nav.classList.remove('active');
+            });
+            document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
+            
+            // Load tab-specific data
+            if (tabName === 'users') {
+                loadUsers();
+            } else if (tabName === 'training') {
+                updateKnowledgeStats();
+            } else if (tabName === 'stats') {
+                loadSystemStats();
+                checkHealth();
+            }
+        }
+
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            // Tab navigation
+            document.querySelectorAll('.nav-item').forEach(nav => {
+                nav.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    showTab(this.getAttribute('data-tab'));
+                });
+            });
+
+            // Load initial data
+            refreshStats();
+            updateKnowledgeStats();
+            setupFileUpload();
+
+            // Modal handling
+            setupModal();
+
+            // User action handlers
+            setupUserActions();
+        });
+
+        // File upload functionality
+        function setupFileUpload() {
+            const fileInput = document.getElementById('file-input');
+            const uploadArea = document.getElementById('upload-area');
+            const fileList = document.getElementById('file-list');
+            const uploadBtn = document.getElementById('upload-btn');
+            let selectedFiles = [];
+
+            fileInput.addEventListener('change', handleFileSelect);
+            uploadArea.addEventListener('dragover', handleDragOver);
+            uploadArea.addEventListener('drop', handleDrop);
+            uploadBtn.addEventListener('click', uploadFiles);
+
+            function handleFileSelect(e) {
+                const files = Array.from(e.target.files);
+                addFilesToQueue(files);
+            }
+
+            function handleDragOver(e) {
+                e.preventDefault();
+                uploadArea.classList.add('drag-over');
+            }
+
+            function handleDrop(e) {
+                e.preventDefault();
+                uploadArea.classList.remove('drag-over');
+                const files = Array.from(e.dataTransfer.files);
+                addFilesToQueue(files);
+            }
+
+            function addFilesToQueue(files) {
+                const validFiles = files.filter(file => {
+                    const extension = file.name.split('.').pop().toLowerCase();
+                    return ['pdf', 'docx', 'doc', 'txt'].includes(extension);
+                });
+
+                selectedFiles = [...selectedFiles, ...validFiles];
+                updateFileList();
+                uploadBtn.disabled = selectedFiles.length === 0;
+            }
+
+            function updateFileList() {
+                fileList.innerHTML = '';
+                selectedFiles.forEach((file, index) => {
+                    const fileItem = document.createElement('div');
+                    fileItem.className = 'file-item';
+                    fileItem.innerHTML = `
+                        <div class="file-info">
+                            <i class="fas fa-file"></i>
+                            <div class="file-details">
+                                <span class="file-name">${file.name}</span>
+                                <span class="file-size">${formatFileSize(file.size)}</span>
+                            </div>
+                        </div>
+                        <button class="remove-btn" onclick="removeFile(${index})">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    `;
+                    fileList.appendChild(fileItem);
+                });
+            }
+
+            window.removeFile = function(index) {
+                selectedFiles.splice(index, 1);
+                updateFileList();
+                uploadBtn.disabled = selectedFiles.length === 0;
+            }
+
+            function formatFileSize(bytes) {
+                if (bytes === 0) return '0 Bytes';
+                const k = 1024;
+                const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+                const i = Math.floor(Math.log(bytes) / Math.log(k));
+                return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+            }
+
+            async function uploadFiles() {
+                if (selectedFiles.length === 0) return;
+
+                uploadBtn.disabled = true;
+                uploadBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Uploading...';
+
+                const formData = new FormData();
+                selectedFiles.forEach(file => {
+                    formData.append('files', file);
+                });
+
+                try {
+                    const response = await fetch('/upload', {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    const data = await response.json();
+
+                    if (response.ok) {
+                        showUploadResults(data.results);
+                        selectedFiles = [];
+                        updateFileList();
+                        fileInput.value = '';
+                        updateKnowledgeStats();
+                        showToast('Files uploaded successfully!', 'success');
+                    } else {
+                        throw new Error(data.error || 'Upload failed');
+                    }
+                } catch (error) {
+                    console.error('Upload error:', error);
+                    showToast('Upload failed: ' + error.message, 'error');
+                } finally {
+                    uploadBtn.disabled = false;
+                    uploadBtn.innerHTML = '<i class="fas fa-upload"></i> Upload Files to Knowledge Base';
+                }
+            }
+
+            function showUploadResults(results) {
+                const uploadResults = document.getElementById('upload-results');
+                uploadResults.innerHTML = '';
+                results.forEach(result => {
+                    const resultDiv = document.createElement('div');
+                    resultDiv.className = `upload-result ${result.success ? 'success' : 'error'}`;
+                    resultDiv.innerHTML = `
+                        <i class="fas fa-${result.success ? 'check' : 'exclamation'}"></i>
+                        <div>
+                            <strong>${result.filename}</strong>
+                            <p>${result.message}</p>
+                        </div>
+                    `;
+                    uploadResults.appendChild(resultDiv);
+                });
+            }
+        }
+
+        // User management
+        async function loadUsers() {
+            try {
+                const response = await fetch('/admin/users');
+                const users = await response.json();
+                
+                const tbody = document.getElementById('users-table-body');
+                tbody.innerHTML = '';
+                
+                users.forEach(user => {
+                    const row = document.createElement('tr');
+                    row.setAttribute('data-user-id', user.id);
+                    row.innerHTML = `
+                        <td>${user.name}</td>
+                        <td>${user.email}</td>
+                        <td><span class="role-badge ${user.role}">${user.role}</span></td>
+                        <td>${new Date(user.created_at).toLocaleDateString()}</td>
+                        <td>
+                            <button class="btn-icon edit-user" data-user-id="${user.id}">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="btn-icon delete-user" data-user-id="${user.id}">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+                
+                document.getElementById('user-count').textContent = users.length;
+                
+                // Re-attach event listeners
+                setupUserActions();
+                
+            } catch (error) {
+                console.error('Error loading users:', error);
+                showToast('Error loading users', 'error');
+            }
+        }
+
+        function setupUserActions() {
+            // Edit user buttons
+            document.querySelectorAll('.edit-user').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const userId = this.getAttribute('data-user-id');
+                    editUser(userId);
+                });
+            });
+            
+            // Delete user buttons
+            document.querySelectorAll('.delete-user').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const userId = this.getAttribute('data-user-id');
+                    deleteUser(userId);
+                });
+            });
+        }
+
+        async function editUser(userId) {
+            try {
+                const response = await fetch(`/admin/users/${userId}`);
+                const user = await response.json();
+
+                if (response.ok) {
+                    // Populate modal with user data
+                    document.getElementById('modal-title').textContent = 'Edit User';
+                    document.getElementById('edit-user-id').value = user.id;
+                    document.getElementById('new-user-name').value = user.name;
+                    document.getElementById('new-user-email').value = user.email;
+                    document.getElementById('new-user-role').value = user.role;
+                    document.getElementById('new-user-password').required = false;
+                    document.getElementById('password-help').style.display = 'block';
+                    
+                    // Show modal
+                    document.getElementById('user-modal').classList.add('active');
+                } else {
+                    throw new Error(user.error || 'Failed to load user data');
+                }
+            } catch (error) {
+                console.error('Error loading user:', error);
+                showToast('Error loading user data: ' + error.message, 'error');
+            }
+        }
+
+        async function deleteUser(userId) {
+            if (!confirm('Are you sure you want to delete this user?')) return;
+
+            try {
+                const response = await fetch(`/admin/users/${userId}`, {
+                    method: 'DELETE'
+                });
+
+                if (response.ok) {
+                    loadUsers();
+                    showToast('User deleted successfully!', 'success');
+                } else {
+                    const data = await response.json();
+                    throw new Error(data.error || 'Failed to delete user');
+                }
+            } catch (error) {
+                showToast('Error deleting user: ' + error.message, 'error');
+            }
+        }
+
+        function setupModal() {
+            const modal = document.getElementById('user-modal');
+            const addUserBtn = document.getElementById('add-user-btn');
+            const closeBtns = document.querySelectorAll('.modal-close');
+            const userForm = document.getElementById('user-form');
+
+            addUserBtn.addEventListener('click', () => {
+                document.getElementById('modal-title').textContent = 'Add New User';
+                document.getElementById('edit-user-id').value = '';
+                userForm.reset();
+                document.getElementById('new-user-password').required = true;
+                document.getElementById('password-help').style.display = 'none';
+                modal.classList.add('active');
+            });
+
+            closeBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    modal.classList.remove('active');
+                });
+            });
+
+            userForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                
+                const userId = document.getElementById('edit-user-id').value;
+                const userData = {
+                    name: document.getElementById('new-user-name').value,
+                    email: document.getElementById('new-user-email').value,
+                    role: document.getElementById('new-user-role').value
+                };
+
+                // Only include password if provided or for new users
+                const password = document.getElementById('new-user-password').value;
+                if (password || !userId) {
+                    userData.password = password;
+                }
+
+                try {
+                    let response;
+                    if (userId) {
+                        // Update existing user
+                        response = await fetch(`/admin/users/${userId}`, {
+                            method: 'PUT',
+                            headers: {
+                                'Content-Type': 'application/json',
+                            },
+                            body: JSON.stringify(userData)
+                        });
+                    } else {
+                        // Create new user
+                        response = await fetch('/admin/users', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                            },
+                            body: JSON.stringify(userData)
+                        });
+                    }
+
+                    const data = await response.json();
+
+                    if (response.ok) {
+                        modal.classList.remove('active');
+                        loadUsers();
+                        showToast(`User ${userId ? 'updated' : 'created'} successfully!`, 'success');
+                    } else {
+                        throw new Error(data.error || `Failed to ${userId ? 'update' : 'create'} user`);
+                    }
+                } catch (error) {
+                    showToast(`Error ${userId ? 'updating' : 'creating'} user: ` + error.message, 'error');
+                }
+            });
+        }
+
+        // Stats and health
+        async function refreshStats() {
+            await updateKnowledgeStats();
+            await loadUsers();
+        }
+
+        async function updateKnowledgeStats() {
+            try {
+                const response = await fetch('/stats');
+                const data = await response.json();
+                
+                if (response.ok) {
+                    document.getElementById('chunk-count').textContent = data.total_points || 0;
+                    document.getElementById('doc-count').textContent = Math.ceil((data.total_points || 0) / 10);
+                    document.getElementById('kb-chunk-count').textContent = data.total_points || 0;
+                    document.getElementById('kb-doc-count').textContent = Math.ceil((data.total_points || 0) / 10);
+                    document.getElementById('stat-vectors').textContent = data.vectors_count || 0;
+                    document.getElementById('stat-points').textContent = data.total_points || 0;
+                    document.getElementById('stat-status').textContent = data.status || 'Unknown';
+                }
+            } catch (error) {
+                console.error('Error updating stats:', error);
+            }
+        }
+
+        async function loadSystemStats() {
+            await updateKnowledgeStats();
+        }
+
+        async function checkHealth() {
+            try {
+                const response = await fetch('/health');
+                const data = await response.json();
+                
+                document.getElementById('health-ai').textContent = data.groq_connected ? 'Connected' : 'Disconnected';
+                document.getElementById('health-db').textContent = data.qdrant_connected ? 'Connected' : 'Disconnected';
+                document.getElementById('health-email').textContent = data.email_configured ? 'Configured' : 'Not Configured';
+                
+                // Add status classes
+                document.getElementById('health-ai').className = data.groq_connected ? 'status-good' : 'status-bad';
+                document.getElementById('health-db').className = data.qdrant_connected ? 'status-good' : 'status-bad';
+                document.getElementById('health-email').className = data.email_configured ? 'status-good' : 'status-bad';
+                
+            } catch (error) {
+                console.error('Health check failed:', error);
+            }
+        }
+
+        // Utility functions
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('status-toast');
+            toast.textContent = message;
+            toast.className = `status-toast ${type} show`;
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 4000);
+        }
+    </script>
+</body>
+</html>
