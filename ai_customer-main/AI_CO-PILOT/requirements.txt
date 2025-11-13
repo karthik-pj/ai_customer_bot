@@ -124,7 +124,6 @@ opentelemetry-api
 packaging
 pandas
 pathlib
-pdfminer.six
 pdfplumber
 pillow
 playwright
@@ -211,3 +210,4 @@ xlsxwriter
 yarl
 youtube-transcript-api
 zipp
+
