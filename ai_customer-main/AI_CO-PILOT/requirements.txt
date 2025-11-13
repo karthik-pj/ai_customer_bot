@@ -3,9 +3,5 @@ groq
 qdrant-client
 sentence-transformers
 python-dotenv
-imaplib
-smtplib
-email
-sqlite3
 werkzeug
 twilio
