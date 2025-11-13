@@ -156,7 +156,6 @@ python-dotenv
 python-multipart
 python-pptx
 pytz
-pywin32
 pyxnat
 PyYAML
 qdrant-client
@@ -210,4 +209,3 @@ xlsxwriter
 yarl
 youtube-transcript-api
 zipp
-
